@@ -10,22 +10,19 @@ import (
 )
 
 // ============================================================================
-// 0. LOGGING UTILS
+// LOGGING UTILS
 // ============================================================================
 
-// Stores the exact program startup timestamp
 var startTime = time.Now()
 
-// logMsg prints a formatted message including the elapsed milliseconds
 func logMsg(format string, args ...interface{}) {
 	elapsed := time.Since(startTime).Milliseconds()
-	// Creates a fixed 6-character prefix for milliseconds to keep output aligned
 	prefix := fmt.Sprintf("[%6d ms] ", elapsed)
 	fmt.Printf(prefix+format+"\n", args...) // Adds a newline automatically
 }
 
 // ============================================================================
-// 1. DATA STRUCTURES
+// DATA STRUCTURES
 // ============================================================================
 
 type ClimbData struct {
@@ -39,7 +36,6 @@ type ClimbResult struct {
 	NormalizedPower float64
 }
 
-// Structure used by workers to request an item from the DataThread (Request-Reply pattern)
 type WorkerRequest struct {
 	ReplyChan chan ClimbData
 }
@@ -56,11 +52,10 @@ type FinalData struct {
 }
 
 // ============================================================================
-// 2. SEQUENTIAL LOGIC (Read, Write, Compute)
+// SEQUENTIAL LOGIC (Read, Write, Compute)
 // ============================================================================
 
 func readDataFile(filePath string) []ClimbData {
-	// os.ReadFile opens, reads the entire file, and closes it automatically
 	bytes, err := os.ReadFile(filePath)
 	if err != nil {
 		fmt.Println("Error reading file:", err)
@@ -113,12 +108,12 @@ func writeResultFile(outputPath string, finalData FinalData) {
 }
 
 // ============================================================================
-// 3. CONCURRENT PROCESSES (Distributed Memory and Unbuffered Channels)
+// CONCURRENT PROCESSES (Distributed Memory and Unbuffered Channels)
 // ============================================================================
 
 // DataThread: manages the isolated buffer while blocking invalid requests (too full or too empty)
 func DataThread(insertChan <-chan ClimbData, removeReqChan <-chan WorkerRequest, numWorkers int) {
-	const CAPACITY = 15 // Must be <= n/2
+	const CAPACITY = 15
 	buffer := make([]ClimbData, 0, CAPACITY)
 	mainFinished := false
 	workersToStop := numWorkers
@@ -130,7 +125,7 @@ func DataThread(insertChan <-chan ClimbData, removeReqChan <-chan WorkerRequest,
 
 		if len(buffer) == 0 {
 			if mainFinished {
-				// The main process is done and the buffer is empty: send the termination signal to workers
+				// The main process is done and the buffer is empty, so send the termination signal to workers
 				req := <-removeReqChan
 				req.ReplyChan <- ClimbData{SegmentName: "EOF"}
 				workersToStop--
@@ -142,7 +137,6 @@ func DataThread(insertChan <-chan ClimbData, removeReqChan <-chan WorkerRequest,
 					insertChan = nil
 				} else {
 					buffer = append(buffer, item)
-					time.Sleep(1 * time.Millisecond) // Simulates a fill/empty opportunity
 				}
 			}
 		} else if len(buffer) == CAPACITY {
@@ -151,7 +145,7 @@ func DataThread(insertChan <-chan ClimbData, removeReqChan <-chan WorkerRequest,
 			req.ReplyChan <- buffer[0]
 			buffer = buffer[1:]
 		} else {
-			// The buffer is neither empty nor full: use select to serve whichever arrives first
+			// The buffer is neither empty nor full, use select to serve whichever arrives first
 			select {
 			case item, ok := <-insertChan:
 				if !ok {
@@ -229,7 +223,7 @@ func WorkerThread(id int, removeReqChan chan<- WorkerRequest, resultChan chan<- 
 }
 
 // ============================================================================
-// 4. MAIN PROCESS
+// MAIN PROCESS
 // ============================================================================
 
 func main() {
@@ -238,7 +232,7 @@ func main() {
 		return
 	}
 
-	const NUM_WORKERS = 4 // From 2 to n/4
+	const NUM_WORKERS = 4
 
 	// Unbuffered channels for communication
 	insertChan := make(chan ClimbData)
