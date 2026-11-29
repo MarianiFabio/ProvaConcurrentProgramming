@@ -8,8 +8,7 @@ import java.util.stream.IntStream;
 
 public class BilateralFilter {
 
-    // Parametri del filtro: se il dataset più grande è troppo veloce o troppo lento,
-    // basterà regolare RADIUS (es. tra 8 e 14).
+    // Bilateral filter parameters (RADIUS = 10 produces a 21x21 kernel window)
     private static final int RADIUS = 10;
     private static final double SIGMA_SPACE = 10.0;
     private static final double SIGMA_COLOR = 45.0;
@@ -20,16 +19,16 @@ public class BilateralFilter {
             return;
         }
 
-        // Modalità 1: genera un'immagine di test (es. java BilateralFilter generate 512 img_512.png)
+        // Mode 1: generate a synthetic noisy test image (e.g., java BilateralFilter generate 512 img_512.png)
         if ("generate".equalsIgnoreCase(args[0])) {
             int size = Integer.parseInt(args[1]);
             String outPath = args[2];
             generateNoisyImage(size, outPath);
-            System.out.println("Generata immagine " + size + "x" + size + " in " + outPath);
+            System.out.println("Generated " + size + "x" + size + " image at " + outPath);
             return;
         }
 
-        // Modalità 2: esecuzione filtro (es. java BilateralFilter in.png out.png 4 [verify])
+        // Mode 2: apply the bilateral filter (e.g., java BilateralFilter in.png out.png 4 [verify])
         if (args.length < 3) {
             printUsage();
             return;
@@ -40,7 +39,7 @@ public class BilateralFilter {
         int threads = Integer.parseInt(args[2]);
         boolean verify = args.length >= 4 && "verify".equalsIgnoreCase(args[3]);
 
-        // --- PARTE SEQUENZIALE 1: caricamento dati e precalcolo pesi spaziali ---
+        // --- SEQUENTIAL PART 1: load input image and precompute spatial weights ---
         long tSeq1Start = System.nanoTime();
         BufferedImage img = ImageIO.read(new File(inputPath));
         int width = img.getWidth();
@@ -49,12 +48,12 @@ public class BilateralFilter {
         double[][] spatialWeights = precomputeSpatialWeights(RADIUS, SIGMA_SPACE);
         long tSeq1End = System.nanoTime();
 
-        // --- PARTE PARALLELIZZABILE: applicazione filtro bilaterale ---
+        // --- PARALLELIZABLE PART: apply bilateral filter ---
         long tParStart = System.nanoTime();
         int[] dst = runFilter(src, width, height, threads, spatialWeights);
         long tParEnd = System.nanoTime();
 
-        // --- PARTE SEQUENZIALE 2: salvataggio risultato ---
+        // --- SEQUENTIAL PART 2: write filtered image to disk ---
         long tSeq2Start = System.nanoTime();
         BufferedImage outImg = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         outImg.setRGB(0, 0, width, height, dst, 0, width);
@@ -68,11 +67,11 @@ public class BilateralFilter {
         System.out.printf("Dataset: %s (%dx%d) | Threads: %d | Seq: %.2f ms | Par: %.2f ms | Total: %.2f ms%n",
                 inputPath, width, height, threads, seqMs, parMs, totalMs);
 
-        // Verifica automatica: confronta risultato parallelo con quello sequenziale (1 thread)
+        // Automatic correctness test: compare parallel output with the 1-thread sequential baseline
         if (verify) {
             int[] expected = runFilter(src, width, height, 1, spatialWeights);
             boolean identical = Arrays.equals(expected, dst);
-            System.out.println("Test di correttezza (parallelo == sequenziale): " + (identical ? "PASS" : "FAIL"));
+            System.out.println("Correctness test (parallel == sequential): " + (identical ? "PASS" : "FAIL"));
         }
     }
 
@@ -81,12 +80,12 @@ public class BilateralFilter {
         double twoSigmaColorSq = 2.0 * SIGMA_COLOR * SIGMA_COLOR;
 
         if (threads <= 1) {
-            // Versione puramente sequenziale (baseline per lo speedup)
+            // Pure sequential execution (1-thread baseline without thread-pool overhead)
             for (int y = 0; y < height; y++) {
                 processRow(y, src, dst, width, height, spatialWeights, twoSigmaColorSq);
             }
         } else {
-            // Versione parallela con numero controllato di thread tramite ForkJoinPool + parallel stream
+            // Parallel execution with a controlled thread count via custom ForkJoinPool + parallel stream
             ForkJoinPool customPool = new ForkJoinPool(threads);
             try {
                 customPool.submit(() ->
@@ -101,6 +100,8 @@ public class BilateralFilter {
         return dst;
     }
 
+    // Computes all filtered pixels in a single row; reads from shared immutable src/spatialWeights
+    // and writes only to this row's exclusive slice in dst (no data races).
     private static void processRow(int y, int[] src, int[] dst, int width, int height,
                                    double[][] spatialWeights, double twoSigmaColorSq) {
         int rowOffset = y * width;
@@ -113,6 +114,7 @@ public class BilateralFilter {
 
             double sumR = 0.0, sumG = 0.0, sumB = 0.0, sumW = 0.0;
 
+            // Clamp neighborhood bounds to image borders
             int yMin = Math.max(0, y - RADIUS);
             int yMax = Math.min(height - 1, y + RADIUS);
             int xMin = Math.max(0, x - RADIUS);
@@ -132,6 +134,7 @@ public class BilateralFilter {
                     int db = nb - cb;
                     double colorDistSq = dr * dr + dg * dg + db * db;
 
+                    // Combined spatial and color Gaussian weight
                     double w = sRow[nx - x + RADIUS] * Math.exp(-colorDistSq / twoSigmaColorSq);
                     sumR += nr * w;
                     sumG += ng * w;
@@ -147,6 +150,7 @@ public class BilateralFilter {
         }
     }
 
+    // Precomputes the 2D spatial Gaussian kernel table of size (2 * radius + 1)^2
     private static double[][] precomputeSpatialWeights(int radius, double sigmaSpace) {
         int size = 2 * radius + 1;
         double[][] weights = new double[size][size];
@@ -165,10 +169,10 @@ public class BilateralFilter {
 
     private static void generateNoisyImage(int size, String outPath) throws Exception {
         BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
-        Random rand = new Random(42); // seed fisso per riproducibilità
+        Random rand = new Random(42); // fixed seed for reproducible benchmark datasets
         for (int y = 0; y < size; y++) {
             for (int x = 0; x < size; x++) {
-                // Sfondo a bande + rettangolo centrale per vedere i bordi preservati
+                // Gradient background with a sharp central square to verify edge preservation
                 boolean inBox = x > size / 4 && x < 3 * size / 4 && y > size / 4 && y < 3 * size / 4;
                 int baseR = inBox ? 200 : 40;
                 int baseG = inBox ? 70 : (x * 255 / Math.max(1, size));
@@ -185,8 +189,8 @@ public class BilateralFilter {
     }
 
     private static void printUsage() {
-        System.out.println("Uso:");
-        System.out.println("  Genera dataset: java BilateralFilter generate <dimensione> <file_output.png>");
-        System.out.println("  Applica filtro: java BilateralFilter <input.png> <output.png> <threads> [verify]");
+        System.out.println("Usage:");
+        System.out.println("  Generate dataset: java BilateralFilter generate <size> <output_file.png>");
+        System.out.println("  Apply filter:     java BilateralFilter <input.png> <output.png> <threads> [verify]");
     }
 }

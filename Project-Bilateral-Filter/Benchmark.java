@@ -10,7 +10,9 @@ public class Benchmark {
     private static final int RADIUS = 10;
     private static final double SIGMA_SPACE = 10.0;
     private static final int REPETITIONS = 3;
-    // Copre: 1 thread, potenze di 2, 8 (P-core HT), 14 (core fisici), 18 (thread logici), 24 e 32 (oversubscription)
+
+    // Thread counts covering baseline (1), powers of 2, P-core HT (8),
+    // physical cores (14), logical threads (18), and oversubscription (24, 32)
     private static final int[] THREAD_COUNTS = {1, 2, 4, 6, 8, 12, 14, 16, 18, 24, 32};
 
     static class Timing {
@@ -21,9 +23,9 @@ public class Benchmark {
 
     public static void main(String[] args) throws Exception {
         if (args.length == 0) {
-            System.out.println("Uso:");
-            System.out.println("  Calibrazione (15s): java Benchmark calibrate");
-            System.out.println("  Benchmark completo: java Benchmark run <size1> <size2> ... <size8>");
+            System.out.println("Usage:");
+            System.out.println("  Calibration (15s): java Benchmark calibrate");
+            System.out.println("  Full benchmark:    java Benchmark run <size1> <size2> ... <size8>");
             return;
         }
 
@@ -34,7 +36,7 @@ public class Benchmark {
             runCalibration(dataDir);
         } else if ("run".equalsIgnoreCase(args[0])) {
             if (args.length < 9) {
-                System.out.println("Inserisci almeno 8 dimensioni (es: java Benchmark run 16 64 128 256 512 1024 2048 3600)");
+                System.out.println("Please provide at least 8 dataset sizes (e.g., java Benchmark run 16 64 128 256 512 1024 2048 4000)");
                 return;
             }
             int[] sizes = new int[args.length - 1];
@@ -45,14 +47,15 @@ public class Benchmark {
         }
     }
 
+    // Quick calibration pass to estimate dataset dimensions for the target runtime range
     private static void runCalibration(File dataDir) throws Exception {
-        System.out.println("=== Calibrazione in corso (circa 15 secondi) ===");
+        System.out.println("=== Running calibration (~15 seconds) ===");
         String fWarm = ensureDataset(dataDir, 256);
         String fSmall = ensureDataset(dataDir, 16);
         String fMed = ensureDataset(dataDir, 512);
         String outTmp = new File(dataDir, "tmp_out.png").getPath();
 
-        System.out.println("Warm-up JIT...");
+        System.out.println("JIT warm-up...");
         for (int i = 0; i < 3; i++) {
             executeOnce(fWarm, outTmp, 1);
             executeOnce(fWarm, outTmp, 4);
@@ -72,18 +75,19 @@ public class Benchmark {
         }
         medSeq /= 2; medPar /= 2; medTot /= 2;
 
-        System.out.printf(Locale.US, "16x16   (1 thread, media 3 run): Seq=%.2f ms | Par=%.2f ms | Total=%.2f ms%n",
+        System.out.printf(Locale.US, "16x16 (1 thread, avg of 3 runs): Seq=%.2f ms | Par=%.2f ms | Total=%.2f ms%n",
                 smallSeq, smallPar, smallTot);
-        System.out.printf(Locale.US, "512x512 (1 thread, media 2 run): Seq=%.2f ms | Par=%.2f ms | Total=%.2f ms%n",
+        System.out.printf(Locale.US, "512x512 (1 thread, avg of 2 runs): Seq=%.2f ms | Par=%.2f ms | Total=%.2f ms%n",
                 medSeq, medPar, medTot);
 
         double pixelsPerMs = (512.0 * 512.0) / medPar;
         int estFor135s = (int) (Math.round(Math.sqrt(135_000.0 * pixelsPerMs) / 100.0) * 100);
-        System.out.println("Dimensione stimata per ~135 secondi (> 2 minuti) su 1 thread: " + estFor135s + "x" + estFor135s);
+        System.out.println("Estimated size for ~135 seconds (> 2 minutes) on 1 thread: " + estFor135s + "x" + estFor135s);
     }
 
+    // Executes JIT warm-up, runs all (dataset, thread count) combinations, and exports raw/summary CSV files
     private static void runFullBenchmark(File dataDir, int[] sizes) throws Exception {
-        System.out.println("=== Preparazione dataset ===");
+        System.out.println("=== Preparing datasets ===");
         String[] files = new String[sizes.length];
         for (int i = 0; i < sizes.length; i++) {
             files[i] = ensureDataset(dataDir, sizes[i]);
@@ -92,7 +96,8 @@ public class Benchmark {
         String warmFile = ensureDataset(dataDir, 256);
         String outTmp = new File(dataDir, "tmp_out.png").getPath();
 
-        System.out.println("=== Warm-up JIT ===");
+        // Warm up the HotSpot JIT compiler before recording timings
+        System.out.println("=== JIT warm-up ===");
         for (int i = 0; i < 3; i++) {
             executeOnce(warmFile, outTmp, 1);
             executeOnce(warmFile, outTmp, 8);
@@ -109,7 +114,7 @@ public class Benchmark {
                 long pixels = (long) size * size;
                 double baseTotalMs = 0.0;
 
-                System.out.printf(Locale.US, "%n--- Dataset %d/%d: %dx%d (%d pixel) ---%n",
+                System.out.printf(Locale.US, "%n--- Dataset %d/%d: %dx%d (%d pixels) ---%n",
                         d + 1, sizes.length, size, size, pixels);
 
                 for (int threads : THREAD_COUNTS) {
@@ -146,9 +151,10 @@ public class Benchmark {
                 }
             }
         }
-        System.out.println("\n=== Benchmark completato! Salvati results_raw.csv e results_summary.csv ===");
+        System.out.println("\n=== Benchmark complete! Saved results_raw.csv and results_summary.csv ===");
     }
 
+    // Runs one timed iteration, separating sequential I/O + setup from the parallelizable filtering step
     private static Timing executeOnce(String inputPath, String outputPath, int threads) throws Exception {
         Timing t = new Timing();
 
@@ -176,6 +182,7 @@ public class Benchmark {
         return t;
     }
 
+    // Generates the synthetic test image if it does not already exist on disk
     private static String ensureDataset(File dataDir, int size) throws Exception {
         File f = new File(dataDir, "img_" + size + ".png");
         if (!f.exists()) {
@@ -184,6 +191,7 @@ public class Benchmark {
         return f.getPath();
     }
 
+    // Precomputes the 2D spatial Gaussian kernel table of size (2 * radius + 1)^2
     private static double[][] precomputeSpatialWeights(int radius, double sigmaSpace) {
         int size = 2 * radius + 1;
         double[][] weights = new double[size][size];
