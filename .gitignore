@@ -82,3 +82,6 @@ Prova Concurrent Programming cpp/OpenMP/.vscode/launch.json
 Lab2/IFU-3_MarianiF_L2_rez.txt
 Lab2/IFU-3_MarianiF_L2_rez.txt
 Project-Bilateral-Filter/BilateralFilter.class
+Project-Bilateral-Filter/Benchmark$Timing.class
+Project-Bilateral-Filter/Benchmark.class
+Project-Bilateral-Filter/BilateralFilter.class

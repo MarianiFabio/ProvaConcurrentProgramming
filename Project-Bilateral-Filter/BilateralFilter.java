@@ -19,7 +19,7 @@ public class BilateralFilter {
             return;
         }
 
-        // Mode 1: generate a synthetic noisy test image (e.g., java BilateralFilter generate 512 img_512.png)
+        // Mode 1: generate a synthetic noisy test image (java BilateralFilter generate 512 img_512.png)
         if ("generate".equalsIgnoreCase(args[0])) {
             int size = Integer.parseInt(args[1]);
             String outPath = args[2];
@@ -28,7 +28,7 @@ public class BilateralFilter {
             return;
         }
 
-        // Mode 2: apply the bilateral filter (e.g., java BilateralFilter in.png out.png 4 [verify])
+        // Mode 2: apply the bilateral filter (java BilateralFilter in.png out.png 4 [verify])
         if (args.length < 3) {
             printUsage();
             return;

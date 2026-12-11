@@ -1,0 +1,157 @@
+No.   Segment Name                  Duration (s)   Avg Watts      Norm Power     
+---------------------------------------------------------------------------------
+1     Passo Gavia                   3800           350.0          351.90         
+2     Mortirolo                     2900           395.0          397.62         
+3     Colle del Nivolet             4500           330.5          334.08         
+4     Zoncolan                      2500           410.0          412.19         
+5     Passo Pordoi                  2100           355.0          357.28         
+6     Col du Galibier               4100           335.8          337.48         
+7     Alto de l Angliru             3100           390.4          391.83         
+8     Passo Fedaia                  2800           375.0          377.20         
+9     Pico Veleta                   5400           320.0          321.55         
+10    Col de la Loze                3400           365.2          367.65         
+11    Passo San Gottardo            3700           342.0          344.58         
+12    Passo dello Stelvio           4200           345.5          347.65         
+13    Alpe d Huez                   2700           380.0          381.39         
+14    Mont Ventoux                  3600           360.2          363.18         
+15    Col du Tourmalet              3900           340.0          341.47         
+16    Passo Gavia                   3800           350.0          351.90         
+17    Mortirolo                     2900           395.0          397.62         
+18    Colle del Nivolet             4500           330.5          334.08         
+19    Zoncolan                      2500           410.0          412.19         
+20    Passo Pordoi                  2100           355.0          357.28         
+21    Col du Galibier               4100           335.8          337.48         
+22    Alto de l Angliru             3100           390.4          391.83         
+23    Passo Fedaia                  2800           375.0          377.20         
+24    Pico Veleta                   5400           320.0          321.55         
+25    Col de la Loze                3400           365.2          367.65         
+26    Passo San Gottardo            3700           342.0          344.58         
+27    Passo dello Stelvio           4200           345.5          347.65         
+28    Alpe d Huez                   2700           380.0          381.39         
+29    Mont Ventoux                  3600           360.2          363.18         
+30    Col du Tourmalet              3900           340.0          341.47         
+31    Passo Gavia                   3800           350.0          351.90         
+32    Mortirolo                     2900           395.0          397.62         
+33    Colle del Nivolet             4500           330.5          334.08         
+34    Zoncolan                      2500           410.0          412.19         
+35    Passo dello Stelvio           4200           345.5          347.65         
+36    Alpe d Huez                   2700           380.0          381.39         
+37    Mont Ventoux                  3600           360.2          363.18         
+38    Col du Tourmalet              3900           340.0          341.47         
+39    Passo Gavia                   3800           350.0          351.90         
+40    Mortirolo                     2900           395.0          397.62         
+41    Colle del Nivolet             4500           330.5          334.08         
+42    Zoncolan                      2500           410.0          412.19         
+43    Passo Pordoi                  2100           355.0          357.28         
+44    Col du Galibier               4100           335.8          337.48         
+45    Alto de l Angliru             3100           390.4          391.83         
+46    Passo Fedaia                  2800           375.0          377.20         
+47    Pico Veleta                   5400           320.0          321.55         
+48    Col de la Loze                3400           365.2          367.65         
+49    Passo San Gottardo            3700           342.0          344.58         
+50    Passo dello Stelvio           4200           345.5          347.65         
+51    Alpe d Huez                   2700           380.0          381.39         
+52    Mont Ventoux                  3600           360.2          363.18         
+53    Col du Tourmalet              3900           340.0          341.47         
+54    Passo Gavia                   3800           350.0          351.90         
+55    Mortirolo                     2900           395.0          397.62         
+56    Colle del Nivolet             4500           330.5          334.08         
+57    Zoncolan                      2500           410.0          412.19         
+58    Passo Pordoi                  2100           355.0          357.28         
+59    Col du Galibier               4100           335.8          337.48         
+60    Alto de l Angliru             3100           390.4          391.83         
+61    Passo Fedaia                  2800           375.0          377.20         
+62    Pico Veleta                   5400           320.0          321.55         
+63    Col de la Loze                3400           365.2          367.65         
+64    Passo San Gottardo            3700           342.0          344.58         
+65    Passo dello Stelvio           4200           345.5          347.65         
+66    Alpe d Huez                   2700           380.0          381.39         
+67    Mont Ventoux                  3600           360.2          363.18         
+68    Col du Tourmalet              3900           340.0          341.47         
+69    Pico Veleta                   5400           320.0          321.55         
+70    Col de la Loze                3400           365.2          367.65         
+71    Passo San Gottardo            3700           342.0          344.58         
+72    Passo dello Stelvio           4200           345.5          347.65         
+73    Alpe d Huez                   2700           380.0          381.39         
+74    Mont Ventoux                  3600           360.2          363.18         
+75    Col du Tourmalet              3900           340.0          341.47         
+76    Passo Gavia                   3800           350.0          351.90         
+77    Mortirolo                     2900           395.0          397.62         
+78    Colle del Nivolet             4500           330.5          334.08         
+79    Zoncolan                      2500           410.0          412.19         
+80    Passo Pordoi                  2100           355.0          357.28         
+81    Col du Galibier               4100           335.8          337.48         
+82    Alto de l Angliru             3100           390.4          391.83         
+83    Passo Fedaia                  2800           375.0          377.20         
+84    Pico Veleta                   5400           320.0          321.55         
+85    Col de la Loze                3400           365.2          367.65         
+86    Passo San Gottardo            3700           342.0          344.58         
+87    Passo dello Stelvio           4200           345.5          347.65         
+88    Alpe d Huez                   2700           380.0          381.39         
+89    Mont Ventoux                  3600           360.2          363.18         
+90    Col du Tourmalet              3900           340.0          341.47         
+91    Passo Gavia                   3800           350.0          351.90         
+92    Mortirolo                     2900           395.0          397.62         
+93    Colle del Nivolet             4500           330.5          334.08         
+94    Zoncolan                      2500           410.0          412.19         
+95    Passo Pordoi                  2100           355.0          357.28         
+96    Col du Galibier               4100           335.8          337.48         
+97    Alto de l Angliru             3100           390.4          391.83         
+98    Passo Fedaia                  2800           375.0          377.20         
+99    Pico Veleta                   5400           320.0          321.55         
+100   Col de la Loze                3400           365.2          367.65         
+101   Passo San Gottardo            3700           342.0          344.58         
+102   Passo Pordoi                  2100           355.0          357.28         
+103   Col du Galibier               4100           335.8          337.48         
+104   Alto de l Angliru             3100           390.4          391.83         
+105   Passo Fedaia                  2800           375.0          377.20         
+106   Pico Veleta                   5400           320.0          321.55         
+107   Col de la Loze                3400           365.2          367.65         
+108   Passo San Gottardo            3700           342.0          344.58         
+109   Passo dello Stelvio           4200           345.5          347.65         
+110   Alpe d Huez                   2700           380.0          381.39         
+111   Mont Ventoux                  3600           360.2          363.18         
+112   Col du Tourmalet              3900           340.0          341.47         
+113   Passo Gavia                   3800           350.0          351.90         
+114   Mortirolo                     2900           395.0          397.62         
+115   Colle del Nivolet             4500           330.5          334.08         
+116   Zoncolan                      2500           410.0          412.19         
+117   Passo Pordoi                  2100           355.0          357.28         
+118   Col du Galibier               4100           335.8          337.48         
+119   Alto de l Angliru             3100           390.4          391.83         
+120   Passo Fedaia                  2800           375.0          377.20         
+121   Pico Veleta                   5400           320.0          321.55         
+122   Col de la Loze                3400           365.2          367.65         
+123   Passo San Gottardo            3700           342.0          344.58         
+124   Passo dello Stelvio           4200           345.5          347.65         
+125   Alpe d Huez                   2700           380.0          381.39         
+126   Mont Ventoux                  3600           360.2          363.18         
+127   Col du Tourmalet              3900           340.0          341.47         
+128   Passo Gavia                   3800           350.0          351.90         
+129   Mortirolo                     2900           395.0          397.62         
+130   Colle del Nivolet             4500           330.5          334.08         
+131   Zoncolan                      2500           410.0          412.19         
+132   Passo Pordoi                  2100           355.0          357.28         
+133   Col du Galibier               4100           335.8          337.48         
+134   Alto de l Angliru             3100           390.4          391.83         
+135   Passo Fedaia                  2800           375.0          377.20         
+136   Passo dello Stelvio           4200           345.5          347.65         
+137   Alpe d Huez                   2700           380.0          381.39         
+138   Mont Ventoux                  3600           360.2          363.18         
+139   Col du Tourmalet              3900           340.0          341.47         
+140   Passo Gavia                   3800           350.0          351.90         
+141   Mortirolo                     2900           395.0          397.62         
+142   Colle del Nivolet             4500           330.5          334.08         
+143   Zoncolan                      2500           410.0          412.19         
+144   Passo Pordoi                  2100           355.0          357.28         
+145   Col du Galibier               4100           335.8          337.48         
+146   Alto de l Angliru             3100           390.4          391.83         
+147   Passo Fedaia                  2800           375.0          377.20         
+148   Pico Veleta                   5400           320.0          321.55         
+149   Col de la Loze                3400           365.2          367.65         
+150   Passo San Gottardo            3700           342.0          344.58         
+---------------------------------------------------------------------------------
+
+Total filtered items: 150
+Sum of Duration (s):  527000
+Sum of Avg Watts:     53946.00
