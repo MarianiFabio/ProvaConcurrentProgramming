@@ -10,16 +10,16 @@
 
 using json = nlohmann::json;
 
-// Configurazione griglia CUDA:
-// - Almeno 2 blocchi (2 >= 2)
-// - Thread per blocco multiplo di 32 (64 % 32 == 0)
-// - Thread totali = 128 < 300 (numero elementi)
-// - 300 % 128 = 44 != 0 (non divisibile)
+// CUDA grid configuration:
+// - At least 2 blocks
+// - Threads per block is a multiple of 32 (64)
+// - Total threads = 128, which is less than 300 elements
+// - 300 is not divisible by 128 (300 % 128 = 44)
 constexpr int BLOCKS = 2;
 constexpr int THREADS_PER_BLOCK = 64;
 constexpr int MAX_NAME_LEN = 64;
 
-// Macro per il controllo degli errori CUDA
+// Helper macro to check CUDA errors
 #define CUDA_CHECK(call)                                                       \
     do {                                                                       \
         cudaError_t err = (call);                                              \
@@ -30,7 +30,7 @@ constexpr int MAX_NAME_LEN = 64;
         }                                                                      \
     } while (0)
 
-// Struct compatibili con CUDA (POD: niente std::string)
+// Data structs compatible with CUDA (using char array instead of std::string)
 struct ClimbData {
     char segmentName[MAX_NAME_LEN];
     int durationSeconds;
@@ -48,8 +48,6 @@ struct ClimbResult {
 
 __device__ double computeNormalizedPower(const ClimbData& climb) {
     double accumulatedStress = 0.0;
-    // Nota: ridotto rispetto ai 50M di L1/L2 per evitare tempi troppo lunghi in FP64 su GPU.
-    // Puoi aumentarlo o diminuirlo in base alla velocità della GPU sul server.
     const int STEPS = 100000;
     double frequency = 1.0 / static_cast<double>(climb.durationSeconds);
 
@@ -69,7 +67,7 @@ __global__ void processClimbsKernel(
     int* d_totalDuration,
     double* d_totalWatts
 ) {
-    // Shared memory per la riduzione delle somme all'interno del blocco
+    // Shared memory arrays to sum values inside each block
     __shared__ int s_sumDuration[THREADS_PER_BLOCK];
     __shared__ double s_sumWatts[THREADS_PER_BLOCK];
 
@@ -77,34 +75,34 @@ __global__ void processClimbsKernel(
     int globalIdx = blockIdx.x * blockDim.x + threadIdx.x;
     int stride = gridDim.x * blockDim.x;
 
-    // Accumulatori locali nei registri del singolo thread
+    // Local sums for this thread (stored in registers)
     int localSumDuration = 0;
     double localSumWatts = 0.0;
 
-    // Grid-stride loop: distribuisce tutti gli N elementi tra i thread disponibili
+    // Loop over the elements assigned to this thread
     for (int i = globalIdx; i < n; i += stride) {
         ClimbData item = d_input[i];
         double np = computeNormalizedPower(item);
 
-        // Filtro: mantieni solo gli elementi con Normalized Power >= 300.0 W
+        // Filter: keep only climbs with Normalized Power >= 300.0 W
         if (np >= 300.0) {
-            // Prenota in modo atomico la prima posizione libera (nessun buco nell'array)
+            // Get the next free index atomically so there are no gaps
             int pos = atomicAdd(d_resultCount, 1);
             d_results[pos].originalData = item;
             d_results[pos].normalizedPower = np;
 
-            // Aggiorna le somme parziali nei registri (zero scritture in global memory)
+            // Add to local sums (no global memory writes here)
             localSumDuration += item.durationSeconds;
             localSumWatts += item.averageWatts;
         }
     }
 
-    // Copia le somme parziali del thread in Shared Memory
+    // Store thread local sums into shared memory
     s_sumDuration[tid] = localSumDuration;
     s_sumWatts[tid] = localSumWatts;
     __syncthreads();
 
-    // Riduzione parallela in Shared Memory (THREADS_PER_BLOCK è una potenza di 2)
+    // Parallel reduction inside the block
     for (int offset = blockDim.x / 2; offset > 0; offset >>= 1) {
         if (tid < offset) {
             s_sumDuration[tid] += s_sumDuration[tid + offset];
@@ -113,7 +111,7 @@ __global__ void processClimbsKernel(
         __syncthreads();
     }
 
-    // Solo il thread 0 di ogni blocco scrive in memoria globale (solo 2 scritture totali)
+    // Only thread 0 of each block updates the global sums
     if (tid == 0) {
         atomicAdd(d_totalDuration, s_sumDuration[0]);
         atomicAdd(d_totalWatts, s_sumWatts[0]);
@@ -124,6 +122,7 @@ __global__ void processClimbsKernel(
 // HOST CODE (CPU)
 // ============================================================================
 
+// Reads climb data from the input JSON file
 std::vector<ClimbData> readDataFile(const std::string& filePath) {
     std::vector<ClimbData> climbs;
     std::ifstream file(filePath);
@@ -154,6 +153,7 @@ std::vector<ClimbData> readDataFile(const std::string& filePath) {
     return climbs;
 }
 
+// Writes the filtered results and final sums to the output text file
 void writeResultFile(
     const std::string& outputPath,
     const std::vector<ClimbResult>& results,
@@ -210,7 +210,7 @@ int main() {
               << BLOCKS << " blocks x " << THREADS_PER_BLOCK
               << " threads (" << totalThreads << " total threads)." << std::endl;
 
-    // Allocazione memoria su GPU
+    // Allocate memory on the GPU
     ClimbData* d_input = nullptr;
     ClimbResult* d_results = nullptr;
     int* d_resultCount = nullptr;
@@ -223,20 +223,20 @@ int main() {
     CUDA_CHECK(cudaMalloc(&d_totalDuration, sizeof(int)));
     CUDA_CHECK(cudaMalloc(&d_totalWatts, sizeof(double)));
 
-    // Copia dati di input su GPU e inizializzazione a 0 di contatore e somme
+    // Copy input data to GPU and set counter and sums to 0
     CUDA_CHECK(cudaMemcpy(d_input, h_input.data(), n * sizeof(ClimbData), cudaMemcpyHostToDevice));
     CUDA_CHECK(cudaMemset(d_resultCount, 0, sizeof(int)));
     CUDA_CHECK(cudaMemset(d_totalDuration, 0, sizeof(int)));
     CUDA_CHECK(cudaMemset(d_totalWatts, 0, sizeof(double)));
 
-    // Esecuzione del kernel
+    // Launch the CUDA kernel
     processClimbsKernel<<<BLOCKS, THREADS_PER_BLOCK>>>(
         d_input, n, d_results, d_resultCount, d_totalDuration, d_totalWatts
     );
     CUDA_CHECK(cudaGetLastError());
     CUDA_CHECK(cudaDeviceSynchronize());
 
-    // Lettura del contatore e delle somme dalla GPU
+    // Copy result count and sums back to CPU
     int h_resultCount = 0;
     int h_totalDuration = 0;
     double h_totalWatts = 0.0;
@@ -245,20 +245,20 @@ int main() {
     CUDA_CHECK(cudaMemcpy(&h_totalDuration, d_totalDuration, sizeof(int), cudaMemcpyDeviceToHost));
     CUDA_CHECK(cudaMemcpy(&h_totalWatts, d_totalWatts, sizeof(double), cudaMemcpyDeviceToHost));
 
-    // Copia solo gli elementi effettivamente filtrati
+    // Copy only the filtered results back to CPU
     std::vector<ClimbResult> h_results(h_resultCount);
     if (h_resultCount > 0) {
         CUDA_CHECK(cudaMemcpy(h_results.data(), d_results, h_resultCount * sizeof(ClimbResult), cudaMemcpyDeviceToHost));
     }
 
-    // Liberazione memoria GPU
+    // Free GPU memory
     CUDA_CHECK(cudaFree(d_input));
     CUDA_CHECK(cudaFree(d_results));
     CUDA_CHECK(cudaFree(d_resultCount));
     CUDA_CHECK(cudaFree(d_totalDuration));
     CUDA_CHECK(cudaFree(d_totalWatts));
 
-    // Scrittura del file di output
+    // Save results to file
     writeResultFile(outputFilename, h_results, h_totalDuration, h_totalWatts);
 
     std::cout << "Done! Filtered items: " << h_resultCount
